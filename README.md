@@ -94,7 +94,7 @@ Configure your PostgreSQL connection in `.env`:
 ```env
 DB_ENGINE=postgresql
 POSTGRES_DB=beacon_db
-POSTGRES_USER=daffa
+POSTGRES_USER=user
 POSTGRES_PASSWORD=your_password
 POSTGRES_HOST=127.0.0.1
 POSTGRES_PORT=5432
