@@ -1,0 +1,93 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Priority Management</h2>
+    <p>Permintaan berstatus Pending diurutkan otomatis dari urgensi tertinggi, lalu waktu masuk paling awal.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'assign_ambulance' %}" class="btn btn-amber">Tugaskan Prioritas Tertinggi</a>
+    <a href="{% url 'request_create' %}" class="btn btn-emergency">+ Buat Permintaan</a>
+  </div>
+</div>
+
+<section class="kpi-grid" style="grid-template-columns: repeat(3, 1fr);">
+  <div class="kpi-card coral">
+    <div class="kpi-label">Critical</div>
+    <div class="kpi-value">{{ critical_count }}</div>
+    <div class="kpi-meta">Ditangani pertama</div>
+  </div>
+  <div class="kpi-card amber">
+    <div class="kpi-label">High</div>
+    <div class="kpi-value">{{ high_count }}</div>
+    <div class="kpi-meta">Urutan kedua</div>
+  </div>
+  <div class="kpi-card blue">
+    <div class="kpi-label">Normal</div>
+    <div class="kpi-value">{{ normal_count }}</div>
+    <div class="kpi-meta">Urutan ketiga</div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3 class="panel-title">Daftar Urutan Penanganan Saat Ini</h3>
+  </div>
+
+  {% if ordered_requests %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Urutan</th>
+            <th>Kode</th>
+            <th>Kejadian &amp; Lokasi</th>
+            <th>Prioritas</th>
+            <th>Waktu Masuk</th>
+            <th>Ubah Prioritas</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in ordered_requests %}
+          <tr>
+            <td>
+              <span class="mono" style="background:var(--bg-subtle); padding:4px 9px; border-radius:7px;">#{{ forloop.counter }}</span>
+            </td>
+            <td class="mono"><a href="{% url 'request_detail' req.pk %}">{{ req.case_code }}</a></td>
+            <td>
+              <div style="font-weight:600; color:var(--navy-900);">{{ req.summary }}</div>
+              <div style="font-size:0.79rem; color:var(--slate-500);">{{ req.incident_location.name }} • {{ req.reporter_name }}</div>
+            </td>
+            <td><span class="badge badge-{{ req.priority|lower }}">{{ req.priority }}</span></td>
+            <td style="white-space:nowrap;">{{ req.reported_at|date:"d M Y H:i:s" }}</td>
+            <td>
+              <form method="post" style="display:flex; gap:6px; align-items:center;">
+                {% csrf_token %}
+                <input type="hidden" name="request_id" value="{{ req.pk }}" />
+                <select name="priority" class="form-select" style="padding:6px 9px; font-size:0.82rem;">
+                  {% for key, label in priority_choices %}
+                    <option value="{{ key }}" {% if req.priority == key %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline btn-sm">Simpan</button>
+              </form>
+            </td>
+            <td>
+              <a href="{% url 'assign_ambulance_for' req.pk %}" class="btn btn-primary btn-sm">Tugaskan</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h4>Tidak ada permintaan yang menunggu</h4>
+      <p>Tambahkan permintaan darurat baru untuk melihat urutan penanganannya di sini.</p>
+      <a href="{% url 'request_create' %}" class="btn btn-emergency" style="margin-top: 12px;">+ Buat Permintaan Baru</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

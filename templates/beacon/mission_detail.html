@@ -1,0 +1,116 @@
+{% extends "base_app.html" %}
+{% load static %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Misi {{ mission.mission_code }}</h2>
+    <p>{{ mission.ambulance.unit_code }} • {{ mission.request.case_code }} — {{ mission.request.summary }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'mission_history' %}" class="btn btn-outline">← Riwayat Misi</a>
+    {% if mission.is_active %}
+      <a href="{% url 'live_tracking' %}" class="btn btn-teal">Pantau Live Tracking</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3 class="panel-title">Ringkasan Misi</h3>
+      <div style="display:flex; gap:8px;">
+        <span class="badge {% if mission.route_source == 'google_routes' %}badge-google{% else %}badge-sim{% endif %}">
+          {{ mission.get_route_source_display }}
+        </span>
+        <span class="badge badge-{{ mission.status|lower|slugify }}">{{ mission.status }}</span>
+      </div>
+    </div>
+
+    <div class="kv-grid">
+      <div class="kv-item">
+        <span>Unit Ambulans</span>
+        <strong>{{ mission.ambulance.unit_code }} ({{ mission.ambulance.crew_name }})</strong>
+      </div>
+      <div class="kv-item">
+        <span>Prioritas Permintaan</span>
+        <strong>{{ mission.request.priority }}</strong>
+      </div>
+      <div class="kv-item">
+        <span>Lokasi Awal</span>
+        <strong>{{ mission.origin_location.name }}</strong>
+      </div>
+      <div class="kv-item">
+        <span>Lokasi Kejadian</span>
+        <strong>{{ mission.incident_location.name }}</strong>
+      </div>
+      <div class="kv-item">
+        <span>RS Tujuan</span>
+        <strong>{{ mission.destination_hospital.name|default:"—" }}</strong>
+      </div>
+      <div class="kv-item">
+        <span>Jarak / ETA</span>
+        <strong>{{ mission.distance_km|default:"—" }} km • {{ mission.eta_minutes|default:"—" }} menit</strong>
+      </div>
+      <div class="kv-item">
+        <span>Waktu Ditugaskan</span>
+        <strong>{{ mission.assigned_at|date:"d M Y H:i" }}</strong>
+      </div>
+      <div class="kv-item">
+        <span>Waktu Selesai</span>
+        <strong>{% if mission.completed_at %}{{ mission.completed_at|date:"d M Y H:i" }}{% else %}Belum selesai{% endif %}</strong>
+      </div>
+    </div>
+
+    {% if mission.assignment_reason %}
+      <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--slate-100);">
+        <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--slate-500); margin-bottom:5px;">Alasan Penugasan</div>
+        <p style="margin:0; font-size:0.9rem; color:var(--slate-700);">{{ mission.assignment_reason }}</p>
+      </div>
+    {% endif %}
+
+    {% if path_labels %}
+      <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--slate-100);">
+        <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--slate-500); margin-bottom:8px;">Jalur Tercatat</div>
+        <div class="route-stops">
+          {% for label in path_labels %}
+            <div class="route-stop-item">
+              <span class="route-stop-bullet {% if forloop.first %}start{% elif forloop.last %}end{% endif %}"></span>
+              <span>{{ label }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="map-notice {% if mission.route_source == 'google_routes' %}live{% endif %}">
+      <span>
+        {% if mission.route_source == 'google_routes' %}
+          <strong>Google Routes API</strong>
+        {% else %}
+          <strong>Rute simulasi</strong> • OpenStreetMap
+        {% endif %}
+      </span>
+    </div>
+    <div id="beaconTrackingMap" class="map-canvas compact"></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  window.BEACON_MISSIONS = [{{ tracking_json|safe }}];
+  window.BEACON_WAIT_GOOGLE_CALLBACK = false;
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" crossorigin=""></script>
+<script src="{% static 'js/live_tracking.js' %}"></script>
+{% endblock %}

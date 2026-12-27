@@ -1,0 +1,106 @@
+{% extends "base_app.html" %}
+{% load static %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Live Tracking <span class="badge badge-sim" style="vertical-align:middle; margin-left:6px;">GPS Simulation</span></h2>
+    <p>Pemantauan pergerakan unit pada misi aktif menggunakan data posisi simulasi.</p>
+  </div>
+  <div class="page-actions">
+    {% if active_missions %}
+      <button type="button" id="btnAutoSimulate" class="btn btn-amber">Jalankan Simulasi</button>
+    {% endif %}
+    <a href="{% url 'assign_ambulance' %}" class="btn btn-outline">Tugaskan Unit Lain</a>
+  </div>
+</div>
+
+{% csrf_token %}
+
+<div class="grid-sidebar-split">
+  <section class="panel">
+    <div class="panel-head">
+      <h3 class="panel-title">Misi Aktif ({{ active_missions|length }})</h3>
+      <span class="ws-status">
+        <span class="ws-dot" id="wsStatusDot"></span>
+        <span id="wsStatusText">Menghubungkan...</span>
+      </span>
+    </div>
+
+    {% if active_missions %}
+      <div class="tracking-list">
+        {% for m in active_missions %}
+          <div class="tracking-card {% if forloop.first %}active{% endif %}" data-mission-card="{{ m.id }}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong class="mono">{{ m.ambulance.unit_code }}</strong>
+              <span class="badge badge-{{ m.status|lower|slugify }}" data-role="status">{{ m.status }}</span>
+            </div>
+            <div style="font-size:0.86rem; font-weight:600; color:var(--navy-900); margin-top:5px;">
+              {{ m.mission_code }} → {{ m.incident_location.name }}
+            </div>
+            <div style="font-size:0.78rem; color:var(--slate-500); margin-top:2px;">
+              {{ m.request.case_code }} • {{ m.get_route_source_display }}
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" data-role="bar" style="width: 12%;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--slate-500); margin-bottom:10px;">
+              <span>Tahap: <strong data-role="step">{{ m.simulation_step }}</strong></span>
+              <span>Progress: <strong data-role="pct">—</strong></span>
+            </div>
+            <div style="font-size:0.74rem; color:var(--slate-400); font-family:var(--font-mono); margin-bottom:10px;" data-role="coords">
+              {{ m.ambulance.current_lat|floatformat:4 }}, {{ m.ambulance.current_lng|floatformat:4 }}
+            </div>
+
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" data-step-btn="{{ m.id }}">Langkah Berikutnya</button>
+              <form method="post" action="{% url 'mission_status_action' m.id %}" data-confirm="Tandai misi {{ m.mission_code }} sebagai selesai dan bebaskan unit {{ m.ambulance.unit_code }}?">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="Completed" />
+                <input type="hidden" name="next" value="{% url 'mission_history' %}" />
+                <button type="submit" class="btn btn-teal btn-sm">Selesaikan Misi</button>
+              </form>
+              <form method="post" action="{% url 'mission_status_action' m.id %}" data-confirm="Batalkan misi {{ m.mission_code }}?">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="Cancelled" />
+                <input type="hidden" name="next" value="{% url 'live_tracking' %}" />
+                <button type="submit" class="btn btn-danger-outline btn-sm">Batalkan</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h4>Belum ada misi aktif</h4>
+        <p>Tugaskan unit ambulans untuk melihat pergerakan GPS Simulation di peta.</p>
+        <a href="{% url 'assign_ambulance' %}" class="btn btn-primary btn-sm" style="margin-top: 10px;">Pilih Permintaan</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="map-notice">
+      <span><strong>GPS Simulation</strong> — Pergerakan penanda disimulasikan sepanjang jalur misi, bukan koordinat satelit nyata.</span>
+      <span class="badge badge-sim">Simulasi</span>
+    </div>
+    <div id="beaconTrackingMap" class="map-canvas"></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  window.BEACON_MISSIONS = {{ missions_json|safe }};
+  window.BEACON_WAIT_GOOGLE_CALLBACK = false;
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" crossorigin=""></script>
+<script src="{% static 'js/live_tracking.js' %}"></script>
+{% endblock %}

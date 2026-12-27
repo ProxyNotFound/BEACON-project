@@ -1,0 +1,163 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Ambulance Assignment</h2>
+    <p>Bandingkan estimasi kedatangan unit yang tersedia dan konfirmasi penugasan secara sadar.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'priority_board' %}" class="btn btn-outline">Urutan Prioritas</a>
+    <a href="{% url 'live_tracking' %}" class="btn btn-teal">Live Tracking</a>
+  </div>
+</div>
+
+{% if not ordered_pending and not selected_request %}
+  <section class="panel">
+    <div class="empty-state">
+      <h4>Belum ada permintaan menunggu penugasan</h4>
+      <p>Semua laporan saat ini sudah ditangani atau belum ada permintaan masuk.</p>
+      <a href="{% url 'request_create' %}" class="btn btn-emergency" style="margin-top: 12px;">+ Buat Permintaan Baru</a>
+    </div>
+  </section>
+{% else %}
+<div class="grid-sidebar-split">
+  <section class="panel">
+    <h3 class="panel-title" style="margin-bottom: 12px;">Permintaan Menunggu</h3>
+    {% if ordered_pending %}
+      <div class="tracking-list">
+        {% for req in ordered_pending %}
+          <a href="{% url 'assign_ambulance_for' req.pk %}"
+             class="tracking-card {% if selected_request and selected_request.pk == req.pk %}active{% endif %}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="mono">{{ req.case_code }}</span>
+              <span class="badge badge-{{ req.priority|lower }}">{{ req.priority }}</span>
+            </div>
+            <div style="font-weight:700; color:var(--navy-900); margin-top:6px;">{{ req.summary }}</div>
+            <div style="font-size:0.8rem; color:var(--slate-500); margin-top:3px;">{{ req.incident_location.name }}</div>
+            <div style="font-size:0.75rem; color:var(--slate-400); margin-top:4px;">Masuk {{ req.reported_at|date:"d M H:i" }}</div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="font-size:0.88rem; color:var(--slate-500); margin:0;">Tidak ada permintaan lain yang menunggu.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    {% if selected_request %}
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">{{ selected_request.case_code }} — {{ selected_request.summary }}</h3>
+          <div style="font-size:0.84rem; color:var(--slate-500); margin-top:3px;">
+            Lokasi: <strong>{{ selected_request.incident_location.name }}</strong>
+            {% if selected_request.destination_hospital %}
+              • RS Tujuan: <strong>{{ selected_request.destination_hospital.name }}</strong>
+            {% endif %}
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <span class="badge badge-{{ selected_request.priority|lower }}">{{ selected_request.priority }}</span>
+          <span class="badge badge-{{ selected_request.status|lower|slugify }}">{{ selected_request.status }}</span>
+        </div>
+      </div>
+
+      {% if selected_request.status != 'Pending' %}
+        <div class="map-notice">
+          Permintaan ini sudah berstatus <strong>{{ selected_request.status }}</strong> dan tidak memerlukan penugasan baru.
+        </div>
+        <a href="{% url 'request_detail' selected_request.pk %}" class="btn btn-outline">Lihat Detail Permintaan</a>
+      {% elif evaluation %}
+        {% if evaluation.no_available_units %}
+          <div class="flash-msg error">
+            <span>Saat ini tidak ada unit ambulans berstatus <strong>Available</strong>. Semua {{ evaluation.busy_count }} unit sedang bertugas.</span>
+          </div>
+          <a href="{% url 'ambulance_list' %}" class="btn btn-outline">Kelola Status Ambulans</a>
+        {% elif evaluation.no_reachable_units %}
+          <div class="flash-msg error">
+            <span>Tidak ditemukan rute jalan yang menghubungkan unit Available dengan lokasi <strong>{{ selected_request.incident_location.name }}</strong>.</span>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="{% url 'route_planner' %}" class="btn btn-outline">Periksa di Route Optimization</a>
+            <a href="{% url 'request_detail' selected_request.pk %}" class="btn btn-outline">Kembali ke Detail</a>
+          </div>
+        {% else %}
+          {% if evaluation.recommendation %}
+            <div class="recommend-banner">
+              <h4>Rekomendasi Terbaik: {{ evaluation.recommendation.ambulance.unit_code }}</h4>
+              <p>{{ evaluation.recommendation.recommendation_reason }}</p>
+            </div>
+          {% endif %}
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Unit</th>
+                  <th>Level</th>
+                  <th>Lokasi Awal</th>
+                  <th>Jarak</th>
+                  <th>ETA</th>
+                  <th>Sumber Rute</th>
+                  <th>Konfirmasi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in evaluation.candidates %}
+                <tr {% if item.is_recommended %}style="background:#F0FDFA;"{% endif %}>
+                  <td>
+                    <div class="mono">{{ item.ambulance.unit_code }}</div>
+                    <div style="font-size:0.78rem; color:var(--slate-500);">{{ item.ambulance.crew_name }}</div>
+                    {% if item.is_recommended %}
+                      <span class="badge badge-available" style="margin-top:4px;">Direkomendasikan</span>
+                    {% endif %}
+                  </td>
+                  <td><span class="badge badge-normal">{{ item.ambulance.equipment_level }}</span></td>
+                  <td>{{ item.ambulance.current_location.name }}</td>
+                  <td>{{ item.distance_km }} km</td>
+                  <td><strong style="color:var(--navy-900);">{{ item.eta_minutes }} menit</strong></td>
+                  <td>
+                    <span class="badge {% if item.route.source == 'google_routes' %}badge-google{% else %}badge-sim{% endif %}">
+                      {{ item.route.source_label }}
+                    </span>
+                  </td>
+                  <td>
+                    <form method="post" data-confirm="Konfirmasi penugasan unit {{ item.ambulance.unit_code }} ke {{ selected_request.case_code }}?">
+                      {% csrf_token %}
+                      <input type="hidden" name="request_id" value="{{ selected_request.pk }}" />
+                      <input type="hidden" name="ambulance_id" value="{{ item.ambulance.pk }}" />
+                      <input type="hidden" name="confirmed" value="yes" />
+                      <button type="submit" class="btn {% if item.is_recommended %}btn-emergency{% else %}btn-primary{% endif %} btn-sm">
+                        Konfirmasi Tugas
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          {% if evaluation.unreachable_units %}
+            <div style="margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: var(--bg-warm); border: 1px solid var(--slate-200); font-size: 0.84rem; color: var(--slate-600);">
+              <strong>Unit tersedia yang tidak memiliki rute langsung:</strong>
+              {% for u in evaluation.unreachable_units %}
+                {{ u.ambulance.unit_code }} ({{ u.reason }}){% if not forloop.last %}, {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+          <p style="font-size:0.8rem; color:var(--slate-500); margin-top: 14px; margin-bottom: 0;">
+            Catatan: {{ evaluation.busy_count }} unit berstatus Busy atau memiliki misi aktif otomatis disembunyikan untuk mencegah penugasan ganda.
+          </p>
+        {% endif %}
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <h4>Pilih permintaan di panel kiri</h4>
+        <p>Pilih kasus darurat untuk melihat perbandingan ETA unit yang tersedia.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

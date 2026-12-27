@@ -1,0 +1,90 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Emergency Requests</h2>
+    <p>Daftar seluruh permintaan darurat masuk beserta status dan tingkat prioritasnya.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'priority_board' %}" class="btn btn-outline">Urutan Prioritas</a>
+    <a href="{% url 'request_create' %}" class="btn btn-emergency">+ Buat Permintaan</a>
+  </div>
+</div>
+
+<section class="panel">
+  <form method="get" class="filter-bar">
+    <input
+      type="text"
+      name="q"
+      value="{{ search_query }}"
+      class="form-input"
+      placeholder="Cari kode, pelapor, ringkasan, atau lokasi..."
+      style="min-width: 240px; flex: 1;"
+    />
+    <select name="priority" class="form-select">
+      <option value="">Semua Prioritas</option>
+      {% for key, label in priority_choices %}
+        <option value="{{ key }}" {% if selected_priority == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" class="form-select">
+      <option value="">Semua Status</option>
+      {% for key, label in status_choices %}
+        <option value="{{ key }}" {% if selected_status == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Terapkan</button>
+    {% if search_query or selected_priority or selected_status %}
+      <a href="{% url 'request_list' %}" class="btn btn-outline">Bersihkan Filter</a>
+    {% endif %}
+  </form>
+
+  {% if requests_list %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Ringkasan &amp; Pelapor</th>
+            <th>Lokasi Kejadian</th>
+            <th>Prioritas</th>
+            <th>Status</th>
+            <th>Waktu Masuk</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in requests_list %}
+          <tr>
+            <td class="mono">{{ req.case_code }}</td>
+            <td>
+              <div style="font-weight:600; color:var(--navy-900);">{{ req.summary }}</div>
+              <div style="font-size:0.79rem; color:var(--slate-500);">{{ req.reporter_name }}{% if req.is_simulation %} • Simulasi{% endif %}</div>
+            </td>
+            <td>{{ req.incident_location.name }}</td>
+            <td><span class="badge badge-{{ req.priority|lower }}">{{ req.priority }}</span></td>
+            <td><span class="badge badge-{{ req.status|lower|slugify }}">{{ req.status }}</span></td>
+            <td style="white-space:nowrap;">{{ req.reported_at|date:"d M Y H:i" }}</td>
+            <td>
+              <div style="display:flex; gap:6px;">
+                <a href="{% url 'request_detail' req.pk %}" class="btn btn-outline btn-sm">Detail</a>
+                {% if req.status == 'Pending' %}
+                  <a href="{% url 'assign_ambulance_for' req.pk %}" class="btn btn-amber btn-sm">Tugaskan</a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h4>Tidak ada permintaan ditemukan</h4>
+      <p>Ubah filter pencarian atau buat permintaan darurat baru.</p>
+      <a href="{% url 'request_create' %}" class="btn btn-emergency" style="margin-top: 12px;">+ Buat Permintaan Baru</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Mission History</h2>
+    <p>Riwayat lengkap penugasan unit, lokasi, waktu tugas, waktu selesai, dan status misi.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'live_tracking' %}" class="btn btn-teal">Live Tracking</a>
+  </div>
+</div>
+
+<section class="panel">
+  <form method="get" class="filter-bar">
+    <input
+      type="text"
+      name="q"
+      value="{{ query }}"
+      class="form-input"
+      placeholder="Cari unit, kode misi, kasus, kru, atau lokasi..."
+      style="min-width: 240px; flex: 1;"
+    />
+    <select name="status" class="form-select">
+      <option value="">Semua Status</option>
+      {% for key, label in status_choices %}
+        <option value="{{ key }}" {% if selected_status == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="priority" class="form-select">
+      <option value="">Semua Prioritas</option>
+      {% for key, label in priority_choices %}
+        <option value="{{ key }}" {% if selected_priority == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="source" class="form-select">
+      <option value="">Semua Sumber Rute</option>
+      {% for key, label in source_choices %}
+        <option value="{{ key }}" {% if selected_source == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="sort" class="form-select">
+      <option value="assigned_desc" {% if selected_sort == 'assigned_desc' %}selected{% endif %}>Terbaru Ditugaskan</option>
+      <option value="assigned_asc" {% if selected_sort == 'assigned_asc' %}selected{% endif %}>Terlama Ditugaskan</option>
+      <option value="completed_desc" {% if selected_sort == 'completed_desc' %}selected{% endif %}>Terbaru Selesai</option>
+      <option value="eta_asc" {% if selected_sort == 'eta_asc' %}selected{% endif %}>ETA Terendah</option>
+      <option value="eta_desc" {% if selected_sort == 'eta_desc' %}selected{% endif %}>ETA Tertinggi</option>
+      <option value="distance_asc" {% if selected_sort == 'distance_asc' %}selected{% endif %}>Jarak Terdekat</option>
+      <option value="unit_asc" {% if selected_sort == 'unit_asc' %}selected{% endif %}>Kode Unit (A–Z)</option>
+      <option value="status_asc" {% if selected_sort == 'status_asc' %}selected{% endif %}>Status (A–Z)</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Terapkan</button>
+    {% if query or selected_status or selected_priority or selected_source or selected_sort != 'assigned_desc' %}
+      <a href="{% url 'mission_history' %}" class="btn btn-outline">Bersihkan</a>
+    {% endif %}
+  </form>
+
+  {% if missions %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kode Misi</th>
+            <th>Unit</th>
+            <th>Lokasi Awal → Kejadian</th>
+            <th>Prioritas</th>
+            <th>ETA / Jarak</th>
+            <th>Waktu Tugas</th>
+            <th>Waktu Selesai</th>
+            <th>Status</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in missions %}
+          <tr>
+            <td class="mono">{{ m.mission_code }}</td>
+            <td>
+              <strong>{{ m.ambulance.unit_code }}</strong>
+              <div style="font-size:0.76rem; color:var(--slate-500);">{{ m.request.case_code }}</div>
+            </td>
+            <td>
+              <div>{{ m.origin_location.name }} → <strong>{{ m.incident_location.name }}</strong></div>
+              {% if m.destination_hospital %}
+                <div style="font-size:0.76rem; color:var(--slate-500);">RS Tujuan: {{ m.destination_hospital.name }}</div>
+              {% endif %}
+            </td>
+            <td><span class="badge badge-{{ m.request.priority|lower }}">{{ m.request.priority }}</span></td>
+            <td style="white-space:nowrap;">
+              {% if m.eta_minutes %}{{ m.eta_minutes }} mnt{% else %}—{% endif %}
+              <div style="font-size:0.76rem; color:var(--slate-500);">{% if m.distance_km %}{{ m.distance_km }} km{% endif %}</div>
+            </td>
+            <td style="white-space:nowrap;">{{ m.assigned_at|date:"d M Y H:i" }}</td>
+            <td style="white-space:nowrap;">{% if m.completed_at %}{{ m.completed_at|date:"d M Y H:i" }}{% else %}—{% endif %}</td>
+            <td><span class="badge badge-{{ m.status|lower|slugify }}">{{ m.status }}</span></td>
+            <td><a href="{% url 'mission_detail' m.pk %}" class="btn btn-outline btn-sm">Detail</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h4>Tidak ada riwayat misi cocok</h4>
+      <p>Ubah kata kunci pencarian atau filter yang dipilih.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

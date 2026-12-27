@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="BEACON Logo">
+  <defs>
+    <linearGradient id="beaconAmber" x1="16" y1="50" x2="50" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+    <linearGradient id="beaconNavy" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#132342"/>
+      <stop offset="100%" stop-color="#0B1528"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#beaconNavy)" stroke="#1E355E" stroke-width="1.5"/>
+  <!-- Upper geometric navigation path forming top bowl of abstract B (white) -->
+  <path d="M21 17 H34.5 C41.5 17 44.5 20.8 44.5 24.8 C44.5 29 41.2 31.8 34.5 31.8 H21 V47"
+        fill="none" stroke="#F8FAFC" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Lower geometric navigation path forming lower bowl of abstract B (amber-orange) -->
+  <path d="M21 31.8 H37 C44.2 31.8 47.5 35.8 47.5 39.8 C47.5 44.4 44.0 47.5 36.8 47.5 H26.5"
+        fill="none" stroke="url(#beaconAmber)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Upper origin waypoint dot -->
+  <circle cx="21" cy="17" r="4.6" fill="#F8FAFC"/>
+  <circle cx="21" cy="17" r="2.0" fill="#0E1B33"/>
+  <!-- Lower destination waypoint dot -->
+  <circle cx="26" cy="47.5" r="4.8" fill="#F97316"/>
+  <circle cx="26" cy="47.5" r="2.1" fill="#F8FAFC"/>
+</svg>

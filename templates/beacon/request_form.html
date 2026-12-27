@@ -1,0 +1,35 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Buat Permintaan Darurat</h2>
+    <p>Catat laporan baru untuk segera diurutkan berdasarkan tingkat prioritas dan waktu masuk.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'request_list' %}" class="btn btn-outline">← Kembali ke Daftar</a>
+  </div>
+</div>
+
+<section class="panel" style="max-width: 820px;">
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-grid">
+      {% for field in form %}
+        <div class="form-group {% if field.name == 'summary' or field.name == 'description' %}full{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            <div class="form-error">{{ field.errors|join:", " }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div style="display:flex; gap:12px; margin-top: 22px; flex-wrap:wrap;">
+      <button type="submit" class="btn btn-emergency">Simpan Permintaan</button>
+      <a href="{% url 'request_list' %}" class="btn btn-outline">Batal</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

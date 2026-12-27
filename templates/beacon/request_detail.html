@@ -1,0 +1,106 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>{{ req_obj.case_code }} — {{ req_obj.summary }}</h2>
+    <p>Dilaporkan oleh {{ req_obj.reporter_name }} pada {{ req_obj.reported_at|date:"d M Y H:i" }} {% if req_obj.is_simulation %}• Data Simulasi{% endif %}</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'request_list' %}" class="btn btn-outline">← Daftar Permintaan</a>
+    {% if req_obj.status == 'Pending' %}
+      <a href="{% url 'assign_ambulance_for' req_obj.pk %}" class="btn btn-emergency">Tugaskan Ambulans</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3 class="panel-title">Rincian Kejadian</h3>
+      <div style="display:flex; gap:8px;">
+        <span class="badge badge-{{ req_obj.priority|lower }}">{{ req_obj.priority }}</span>
+        <span class="badge badge-{{ req_obj.status|lower|slugify }}">{{ req_obj.status }}</span>
+      </div>
+    </div>
+
+    <div class="kv-grid">
+      <div class="kv-item">
+        <span>Pelapor</span>
+        <strong>{{ req_obj.reporter_name }}</strong>
+      </div>
+      <div class="kv-item">
+        <span>Nomor Kontak</span>
+        <strong>{{ req_obj.reporter_phone|default:"—" }}</strong>
+      </div>
+      <div class="kv-item">
+        <span>Lokasi Kejadian</span>
+        <strong>{{ req_obj.incident_location.name }}</strong>
+      </div>
+      <div class="kv-item">
+        <span>RS Tujuan</span>
+        <strong>{{ req_obj.destination_hospital.name|default:"Belum ditentukan" }}</strong>
+      </div>
+      <div class="kv-item">
+        <span>Waktu Masuk</span>
+        <strong>{{ req_obj.reported_at|date:"d M Y H:i:s" }}</strong>
+      </div>
+      <div class="kv-item">
+        <span>Pembaruan Terakhir</span>
+        <strong>{{ req_obj.updated_at|date:"d M Y H:i:s" }}</strong>
+      </div>
+    </div>
+
+    <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--slate-100);">
+      <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:var(--slate-500); margin-bottom:6px;">Catatan Detail</div>
+      <p style="margin:0; color:var(--slate-700);">{{ req_obj.description|default:"Tidak ada catatan tambahan." }}</p>
+    </div>
+
+    {% if active_mission %}
+      <div class="recommend-banner" style="margin-top: 20px; margin-bottom: 0;">
+        <h4>Misi Aktif: {{ active_mission.mission_code }}</h4>
+        <p>Unit <strong>{{ active_mission.ambulance.unit_code }}</strong> sedang bertugas ({{ active_mission.status }}) • ETA {{ active_mission.eta_minutes }} menit ({{ active_mission.distance_km }} km).</p>
+        <div style="margin-top: 10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <a href="{% url 'live_tracking' %}" class="btn btn-teal btn-sm">Pantau Live Tracking</a>
+          <a href="{% url 'mission_detail' active_mission.pk %}" class="btn btn-outline btn-sm">Detail Misi</a>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h3 class="panel-title" style="margin-bottom: 14px;">Perbarui Status Permintaan</h3>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label for="{{ status_form.status.id_for_label }}">{{ status_form.status.label }}</label>
+        {{ status_form.status }}
+      </div>
+      <button type="submit" class="btn btn-primary">Simpan Status</button>
+    </form>
+
+    <div style="margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--slate-100);">
+      <h3 class="panel-title" style="margin-bottom: 12px;">Riwayat Penugasan Kasus Ini</h3>
+      {% if all_missions %}
+        <div class="activity-list">
+          {% for m in all_missions %}
+            <div class="activity-item">
+              <span class="activity-dot mission"></span>
+              <div>
+                <div class="activity-title">
+                  <a href="{% url 'mission_detail' m.pk %}">{{ m.mission_code }}</a> — {{ m.ambulance.unit_code }}
+                  <span class="badge badge-{{ m.status|lower|slugify }}" style="margin-left:6px;">{{ m.status }}</span>
+                </div>
+                <div class="activity-detail">{{ m.origin_location.name }} → {{ req_obj.incident_location.name }}</div>
+                <div class="activity-time">Ditugaskan {{ m.assigned_at|date:"d M Y H:i" }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="font-size:0.88rem; color:var(--slate-500); margin:0;">Belum ada unit ambulans yang ditugaskan ke permintaan ini.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

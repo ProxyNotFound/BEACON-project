@@ -1,0 +1,272 @@
+{% extends "base_app.html" %}
+{% load static %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Route Optimization</h2>
+    <p>Bandingkan alternatif rute berdasarkan waktu tempuh tercepat, simulasi kemacetan, dan hambatan jalan di Surakarta.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'assign_ambulance' %}" class="btn btn-outline">Penugasan Ambulans</a>
+  </div>
+</div>
+
+<div class="grid-sidebar-split" style="margin-bottom: 20px;">
+  <!-- Panel Kiri: Pilihan Perjalanan, Ambulans & Skenario Simulasi -->
+  <div style="display: grid; gap: 16px;">
+    <section class="panel">
+      <h3 class="panel-title" style="margin-bottom: 14px;">Pilihan Perjalanan</h3>
+      <form method="get">
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="{{ form.origin.id_for_label }}">{{ form.origin.label }}</label>
+          {{ form.origin }}
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label for="{{ form.destination.id_for_label }}">{{ form.destination.label }}</label>
+          {{ form.destination }}
+        </div>
+        {% if active_scenario %}
+          <input type="hidden" name="scenario" value="{{ active_scenario }}" />
+        {% endif %}
+        <button type="submit" class="btn btn-primary" style="width:100%;">Cari Alternatif Rute</button>
+      </form>
+
+      <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--slate-100);">
+        <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--slate-500); margin-bottom:8px;">
+          Informasi Lokasi Ambulans Tersedia ({{ available_ambulances|length }})
+        </div>
+        {% if available_ambulances %}
+          <div style="display:grid; gap:6px; font-size:0.83rem;">
+            {% for amb in available_ambulances %}
+              <div style="display:flex; justify-content:space-between; gap:8px; padding:6px 9px; background:var(--bg-warm); border-radius:8px; border:1px solid var(--slate-200);">
+                <span><strong class="mono">{{ amb.unit_code }}</strong> ({{ amb.equipment_level }})</span>
+                <span style="color:var(--slate-600); text-align:right;">{{ amb.current_location.name|default:"—" }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="font-size:0.83rem; color:var(--coral-600); margin:0;">Semua unit ambulans sedang bertugas.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head" style="margin-bottom: 10px;">
+        <h3 class="panel-title">Simulasi Kondisi Lalu Lintas</h3>
+        <span class="badge badge-sim">Simulasi</span>
+      </div>
+      <p style="font-size:0.8rem; color:var(--slate-500); margin:0 0 12px;">
+        Data kemacetan dan hambatan merupakan simulasi akademik Surakarta, bukan lalu lintas aktual.
+      </p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="apply_scenario" />
+        <input type="hidden" name="origin" value="{{ origin_obj.pk|default:'' }}" />
+        <input type="hidden" name="destination" value="{{ dest_obj.pk|default:'' }}" />
+        <div class="form-group" style="margin-bottom: 10px;">
+          <select name="scenario" class="form-select">
+            {% for key, sc in scenarios.items %}
+              <option value="{{ key }}" {% if active_scenario == key %}selected{% endif %}>{{ sc.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-amber btn-sm" style="width:100%;">Terapkan Skenario</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- Panel Kanan: Peta Alternatif Rute -->
+  <section class="panel">
+    <div class="map-notice">
+      <span>
+        <strong>Peta Alternatif Rute (OpenFreeMap)</strong> — Geometri jalur dari jaringan jalan &amp; OSRM, sedangkan kondisi kemacetan dan hambatan adalah <strong>data simulasi Surakarta</strong>.
+      </span>
+      <span class="badge badge-sim">Simulasi Lalu Lintas</span>
+    </div>
+
+    {% if optimization and optimization.osrm_warning %}
+      <div class="map-notice" style="background:#FFFBEB; border-color:#FDE68A; color:#92400E;">
+        <span>{{ optimization.osrm_warning }}</span>
+      </div>
+    {% endif %}
+
+    <div id="beaconRouteMap" class="map-canvas"></div>
+
+    <div class="route-legend">
+      <span class="legend-item"><span class="legend-swatch" style="background:#16A34A;"></span> Rute Rekomendasi</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#2563EB;"></span> Alternatif Pertama</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#F97316;"></span> Alternatif Lainnya</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#14B8A6;"></span> Awal</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#E0473E;"></span> Tujuan</span>
+    </div>
+  </section>
+</div>
+
+<!-- Panel Perbandingan & Rekomendasi Sistem -->
+{% if optimization %}
+  {% if optimization.found %}
+    <div class="recommend-banner">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h4>Rekomendasi Sistem: {{ optimization.recommended.name }}</h4>
+          <p>{{ optimization.recommendation_reason }}</p>
+        </div>
+        {% if optimization.comparison %}
+          <div style="font-size:0.83rem; background:#FFFFFF; border:1px solid var(--teal-200); padding:9px 13px; border-radius:10px;">
+            <strong>Tercepat vs Terpendek:</strong>
+            {% if optimization.comparison.are_same %}
+              Rute tercepat ({{ optimization.comparison.fastest_eta }} mnt) sama dengan rute terpendek ({{ optimization.comparison.shortest_distance }} km).
+            {% else %}
+              Tercepat <strong>{{ optimization.comparison.fastest_eta }} mnt</strong> ({{ optimization.comparison.fastest_distance }} km)
+              vs Terpendek <strong>{{ optimization.comparison.shortest_eta }} mnt</strong> ({{ optimization.comparison.shortest_distance }} km)
+              • Hemat <strong>{{ optimization.comparison.time_saved_minutes }} menit</strong>.
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <section class="panel" style="margin-bottom: 20px;">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">Perbandingan Alternatif Rute ({{ optimization.alternatives|length }} Jalur Ditemukan)</h3>
+          <p style="font-size:0.84rem; color:var(--slate-500); margin:3px 0 0;">
+            Klik <strong>Pilih Rute</strong> pada kartu untuk menyorot jalur pada peta dan menyiapkan konfirmasi penugasan ambulans.
+          </p>
+        </div>
+        <span id="activeRouteBadge" class="badge badge-available">Aktif: {{ optimization.recommended.short_name }}</span>
+      </div>
+
+      <div class="route-cards-grid">
+        {% for alt in optimization.alternatives %}
+        <article class="route-card {% if alt.is_recommended %}recommended selected{% endif %}" data-route-card="{{ alt.id }}">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">
+            <div>
+              <div style="display:flex; align-items:center; gap:7px;">
+                <span class="legend-swatch" style="background:{{ alt.color }};"></span>
+                <strong style="color:var(--navy-900); font-size:0.98rem;">{{ alt.name }}</strong>
+              </div>
+            </div>
+            {% if alt.is_recommended %}
+              <span class="badge badge-available">Rekomendasi</span>
+            {% else %}
+              <span class="badge badge-normal">Alternatif</span>
+            {% endif %}
+          </div>
+
+          <div class="kv-grid" style="margin-bottom: 12px;">
+            <div class="kv-item">
+              <span>Estimasi Waktu</span>
+              <strong style="font-size:1.1rem; color:var(--navy-900);">{{ alt.eta_minutes }} menit</strong>
+            </div>
+            <div class="kv-item">
+              <span>Total Jarak</span>
+              <strong>{{ alt.distance_km }} km</strong>
+            </div>
+            <div class="kv-item">
+              <span>Kemacetan (Simulasi)</span>
+              <strong>
+                <span class="badge {% if alt.traffic_condition == 'Lancar' %}badge-available{% elif alt.traffic_condition == 'Ramai' %}badge-normal{% elif alt.traffic_condition == 'Macet' %}badge-high{% else %}badge-critical{% endif %}">
+                  {{ alt.traffic_condition }}
+                </span>
+              </strong>
+            </div>
+            <div class="kv-item">
+              <span>Hambatan</span>
+              <strong>{{ alt.obstacle_summary }}</strong>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid var(--slate-100); margin-bottom:12px;">
+            <span style="font-size:0.8rem; color:var(--slate-500);">Skor Optimasi: <strong style="color:var(--navy-900);">{{ alt.optimization_score }} / 100</strong></span>
+            <span style="font-size:0.75rem; color:var(--slate-400);">{{ alt.path_labels|length }} titik</span>
+          </div>
+
+          <div style="font-size:0.8rem; color:var(--slate-600); margin-bottom:14px;">
+            <strong>Urutan titik:</strong> {{ alt.path_labels|join:" → " }}
+          </div>
+
+          <button type="button" class="btn {% if alt.is_recommended %}btn-teal{% else %}btn-outline{% endif %} btn-sm" style="width:100%;" data-select-route="{{ alt.id }}">
+            {% if alt.is_recommended %}Rute Terpilih{% else %}Pilih Rute{% endif %}
+          </button>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Konfirmasi Rute untuk Penugasan Ambulans -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">Konfirmasi Rute untuk Penugasan Ambulans</h3>
+          <p style="font-size:0.84rem; color:var(--slate-500); margin:3px 0 0;">
+            Rute yang dipilih: <strong id="selectedRouteSummary">{{ optimization.recommended.name }} ({{ optimization.recommended.eta_minutes }} menit, {{ optimization.recommended.distance_km }} km)</strong>
+          </p>
+        </div>
+      </div>
+
+      {% if pending_requests and available_ambulances %}
+        <form method="post" id="confirmRouteAssignForm">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="confirm_route_assignment" />
+          <input type="hidden" name="origin" value="{{ origin_obj.pk|default:'' }}" />
+          <input type="hidden" name="destination" value="{{ dest_obj.pk|default:'' }}" />
+          <input type="hidden" name="selected_route_json" id="selectedRouteJsonInput" value="" />
+          <input type="hidden" name="alternatives_snapshot_json" id="alternativesSnapshotInput" value="" />
+
+          <div class="form-grid" style="margin-bottom: 16px;">
+            <div class="form-group">
+              <label for="assign_request_id">Permintaan Darurat (Pending)</label>
+              <select name="request_id" id="assign_request_id" class="form-select" required>
+                {% for req in pending_requests %}
+                  <option value="{{ req.pk }}">{{ req.case_code }} [{{ req.priority }}] — {{ req.summary }} ({{ req.incident_location.name }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="assign_ambulance_id">Unit Ambulans (Available)</label>
+              <select name="ambulance_id" id="assign_ambulance_id" class="form-select" required>
+                {% for amb in available_ambulances %}
+                  <option value="{{ amb.pk }}">{{ amb.unit_code }} ({{ amb.equipment_level }}) — {{ amb.current_location.name|default:"—" }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-emergency">Konfirmasi Rute &amp; Tugaskan Ambulans</button>
+        </form>
+      {% else %}
+        <p style="font-size:0.88rem; color:var(--slate-500); margin:0;">
+          Untuk langsung menugaskan rute ini, pastikan tersedia minimal satu permintaan <strong>Pending</strong> dan satu unit ambulans <strong>Available</strong>.
+        </p>
+      {% endif %}
+    </section>
+  {% else %}
+    <section class="panel">
+      <div class="flash-msg error" style="margin-bottom:0;">
+        <div>
+          <strong>Rute Tidak Ditemukan</strong><br />
+          <span>{{ optimization.reason }}</span>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  window.BEACON_OPTIMIZATION = {{ optimization_json|safe }};
+  window.BEACON_LOCATIONS = {{ locations_json|safe }};
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" crossorigin=""></script>
+<script src="{% static 'js/route_map.js' %}"></script>
+{% endblock %}

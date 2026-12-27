@@ -1,0 +1,177 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Emergency Dashboard</h2>
+    <p>Ringkasan langsung kondisi armada, permintaan masuk, misi aktif, dan aktivitas terbaru.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'assign_ambulance' %}" class="btn btn-amber">Tugaskan Unit</a>
+    <a href="{% url 'request_create' %}" class="btn btn-emergency">+ Buat Permintaan</a>
+  </div>
+</div>
+
+<section class="kpi-grid">
+  <div class="kpi-card coral">
+    <div class="kpi-label">Total Permintaan</div>
+    <div class="kpi-value">{{ total_requests }}</div>
+    <div class="kpi-meta">{{ pending_count }} menunggu penugasan</div>
+  </div>
+  <div class="kpi-card teal">
+    <div class="kpi-label">Ambulans Tersedia</div>
+    <div class="kpi-value">{{ available_ambulances }}</div>
+    <div class="kpi-meta">Dari {{ total_ambulances }} unit terdaftar</div>
+  </div>
+  <div class="kpi-card amber">
+    <div class="kpi-label">Ambulans Bertugas</div>
+    <div class="kpi-value">{{ busy_ambulances }}</div>
+    <div class="kpi-meta">{{ active_missions_count }} misi sedang aktif</div>
+  </div>
+  <div class="kpi-card blue">
+    <div class="kpi-label">Misi Selesai</div>
+    <div class="kpi-value">{{ completed_missions_count }}</div>
+    <div class="kpi-meta">{{ completed_requests }} permintaan tertutup</div>
+  </div>
+</section>
+
+{% if top_priority %}
+<div class="recommend-banner">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div>
+      <h4>Prioritas Tertinggi Saat Ini: {{ top_priority.case_code }} ({{ top_priority.priority }})</h4>
+      <p>{{ top_priority.summary }} — {{ top_priority.incident_location.name }} • Dilaporkan {{ top_priority.reported_at|date:"d M Y H:i" }}</p>
+    </div>
+    <a href="{% url 'assign_ambulance_for' top_priority.pk %}" class="btn btn-emergency btn-sm">Pilih Ambulans</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid-2" style="margin-bottom: 20px;">
+  <section class="panel">
+    <div class="panel-head">
+      <h3 class="panel-title">Urutan Permintaan Menunggu</h3>
+      <a href="{% url 'priority_board' %}" class="btn btn-outline btn-sm">Kelola Prioritas</a>
+    </div>
+    {% if ordered_pending %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Ringkasan</th>
+              <th>Prioritas</th>
+              <th>Masuk</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in ordered_pending %}
+            <tr>
+              <td class="mono"><a href="{% url 'request_detail' req.pk %}">{{ req.case_code }}</a></td>
+              <td>
+                <div style="font-weight:600; color:var(--navy-900);">{{ req.summary }}</div>
+                <div style="font-size:0.78rem; color:var(--slate-500);">{{ req.incident_location.name }}</div>
+              </td>
+              <td><span class="badge badge-{{ req.priority|lower }}">{{ req.priority }}</span></td>
+              <td style="white-space:nowrap;">{{ req.reported_at|date:"H:i" }}</td>
+              <td><a href="{% url 'assign_ambulance_for' req.pk %}" class="btn btn-primary btn-sm">Tugaskan</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h4>Tidak ada permintaan menunggu</h4>
+        <p>Semua laporan saat ini telah diproses atau belum ada permintaan baru.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3 class="panel-title">Statistik Status Permintaan</h3>
+      <a href="{% url 'request_list' %}" class="btn btn-outline btn-sm">Lihat Semua</a>
+    </div>
+    <div class="status-bars">
+      {% for item in status_breakdown %}
+      <div class="status-bar-row">
+        <div class="status-bar-meta">
+          <span>{{ item.label }}</span>
+          <span>{{ item.count }} ({{ item.pct }}%)</span>
+        </div>
+        <div class="status-track">
+          <div class="status-fill {{ item.slug }}" style="width: {{ item.pct }}%;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3 class="panel-title">Misi Aktif</h3>
+      <a href="{% url 'live_tracking' %}" class="btn btn-teal btn-sm">Buka Live Tracking</a>
+    </div>
+    {% if active_missions %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Misi</th>
+              <th>Unit</th>
+              <th>Tujuan</th>
+              <th>Status</th>
+              <th>ETA</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for mission in active_missions %}
+            <tr>
+              <td class="mono"><a href="{% url 'mission_detail' mission.pk %}">{{ mission.mission_code }}</a></td>
+              <td><strong>{{ mission.ambulance.unit_code }}</strong></td>
+              <td>{{ mission.incident_location.name }}</td>
+              <td><span class="badge badge-{{ mission.status|lower|slugify }}">{{ mission.status }}</span></td>
+              <td>{% if mission.eta_minutes %}{{ mission.eta_minutes }} mnt{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h4>Belum ada misi aktif</h4>
+        <p>Tugaskan unit ambulans yang tersedia untuk memulai pemantauan perjalanan.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3 class="panel-title">Aktivitas Terbaru</h3>
+    </div>
+    {% if recent_activities %}
+      <div class="activity-list">
+        {% for act in recent_activities %}
+        <div class="activity-item">
+          <span class="activity-dot {{ act.category }}"></span>
+          <div>
+            <div class="activity-title">{{ act.title }}</div>
+            {% if act.detail %}<div class="activity-detail">{{ act.detail }}</div>{% endif %}
+            <div class="activity-time">{{ act.created_at|date:"d M Y H:i" }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h4>Belum ada aktivitas</h4>
+        <p>Aktivitas operasional akan tercatat otomatis di sini.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

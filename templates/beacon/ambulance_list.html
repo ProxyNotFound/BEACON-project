@@ -1,0 +1,75 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Ambulance Management</h2>
+    <p>{{ available_count }} unit tersedia • {{ busy_count }} unit sedang bertugas.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'ambulance_create' %}" class="btn btn-primary">+ Tambah Unit</a>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="filter-bar">
+    <a href="{% url 'ambulance_list' %}" class="btn {% if not selected_status %}btn-primary{% else %}btn-outline{% endif %} btn-sm">Semua</a>
+    <a href="?status=Available" class="btn {% if selected_status == 'Available' %}btn-teal{% else %}btn-outline{% endif %} btn-sm">Available ({{ available_count }})</a>
+    <a href="?status=Busy" class="btn {% if selected_status == 'Busy' %}btn-emergency{% else %}btn-outline{% endif %} btn-sm">Busy ({{ busy_count }})</a>
+  </div>
+
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kode Unit</th>
+            <th>No. Polisi</th>
+            <th>Tim / Kru</th>
+            <th>Level</th>
+            <th>Status</th>
+            <th>Lokasi Saat Ini</th>
+            <th>Misi Aktif</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          {% with amb=row.ambulance %}
+          <tr>
+            <td class="mono">{{ amb.unit_code }}</td>
+            <td>{{ amb.plate_number }}</td>
+            <td>{{ amb.crew_name }}</td>
+            <td><span class="badge badge-normal">{{ amb.equipment_level }}</span></td>
+            <td><span class="badge badge-{{ amb.status|lower }}">{{ amb.status }}</span></td>
+            <td>{{ amb.current_location.name|default:"—" }}</td>
+            <td>
+              {% if row.active_mission %}
+                <a href="{% url 'mission_detail' row.active_mission.pk %}" class="mono">{{ row.active_mission.mission_code }}</a>
+              {% else %}
+                <span style="color:var(--slate-400);">Tidak ada</span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <a href="{% url 'ambulance_edit' amb.pk %}" class="btn btn-outline btn-sm">Ubah</a>
+                <form method="post" action="{% url 'ambulance_delete' amb.pk %}" data-confirm="Hapus unit {{ amb.unit_code }}?">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger-outline btn-sm">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h4>Tidak ada unit ambulans</h4>
+      <p>Tambahkan unit ambulans baru untuk mulai mengatur armada.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
