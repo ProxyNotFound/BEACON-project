@@ -1,4 +1,4 @@
-from core.data_structures.graph import Graph
+from core.services.routing.graph import Graph
 
 # Verified Surakarta (Solo), Jawa Tengah simulation dataset (27 locations):
 # - 4 ambulance base stations (base)

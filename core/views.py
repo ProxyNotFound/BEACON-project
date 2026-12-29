@@ -724,8 +724,12 @@ class BeaconLoginView(auth_views.LoginView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        # Ensure persistent session using configured SESSION_COOKIE_AGE (not browser-close)
-        self.request.session.set_expiry(None)
+        if form.cleaned_data.get("remember_me"):
+            # Persistent session using configured SESSION_COOKIE_AGE
+            self.request.session.set_expiry(None)
+        else:
+            # Expire when browser closes
+            self.request.session.set_expiry(0)
         return response
 
 

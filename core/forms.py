@@ -7,7 +7,26 @@ from core.models import Ambulance, EmergencyRequest, Location
 
 
 class BeaconLoginForm(AuthenticationForm):
-    """Standard Django AuthenticationForm styled for BEACON."""
+    """Django AuthenticationForm accepting Username or Email + Remember Me."""
+
+    username = forms.CharField(
+        max_length=254,
+        label="Username atau Email",
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-input",
+                "placeholder": "Masukkan username atau email",
+                "autocomplete": "username",
+                "autofocus": True,
+            }
+        ),
+    )
+    remember_me = forms.BooleanField(
+        required=False,
+        initial=True,
+        label="Ingat saya",
+        widget=forms.CheckboxInput(attrs={"class": "auth-checkbox"}),
+    )
 
 
 class RegistrationForm(forms.Form):
@@ -73,6 +92,8 @@ class RegistrationForm(forms.Form):
         username = self.cleaned_data["username"].strip()
         if " " in username:
             raise forms.ValidationError("Username tidak boleh mengandung spasi.")
+        if "@" in username:
+            raise forms.ValidationError("Username tidak boleh mengandung karakter '@'.")
         if User.objects.filter(username__iexact=username).exists():
             raise forms.ValidationError("Username ini sudah digunakan. Silakan pilih username lain.")
         return username

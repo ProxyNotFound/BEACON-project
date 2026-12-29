@@ -6,15 +6,15 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
-from core.data_structures.dijkstra import find_shortest_path_weighted
-from core.data_structures.graph import Graph
-from core.data_structures.k_shortest_paths import find_k_shortest_paths
-from core.data_structures.min_heap import MinHeap
 from core.models import Ambulance, EmergencyRequest, Location, Mission, RoadSegment
+from core.services.min_heap import MinHeap
 from core.services.optimization_service import (
     apply_traffic_scenario,
     compute_alternative_routes,
 )
+from core.services.routing.dijkstra import find_shortest_path_weighted
+from core.services.routing.graph import Graph
+from core.services.routing.k_shortest_paths import find_k_shortest_paths
 
 
 class MultiRouteOptimizationTests(TestCase):

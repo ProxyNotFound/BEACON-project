@@ -12,11 +12,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
-from core.data_structures.dijkstra import find_shortest_path_weighted
-from core.data_structures.graph import Graph
-from core.data_structures.k_shortest_paths import find_k_shortest_paths
 from core.models import Location, RoadSegment
 from core.services.road_network import SAMPLE_EDGES, SAMPLE_NODES
+from core.services.routing.dijkstra import find_shortest_path_weighted
+from core.services.routing.graph import Graph
+from core.services.routing.k_shortest_paths import find_k_shortest_paths
 
 OSRM_ROUTE_ENDPOINT = "https://router.project-osrm.org/route/v1/driving"
 ISOLATED_TEST_CODES = {"ZONA-ISOLASI"}

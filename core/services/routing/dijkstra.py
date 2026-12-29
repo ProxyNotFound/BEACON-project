@@ -4,8 +4,8 @@ visited set, edge relaxation, and path reconstruction.
 """
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
-from core.data_structures.graph import Graph
-from core.data_structures.min_heap import MinHeap
+from core.services.min_heap import MinHeap
+from core.services.routing.graph import Graph
 
 # Assumed average urban ambulance speed in demo simulation mode (km/h)
 DEMO_AVG_SPEED_KMH = 40.0

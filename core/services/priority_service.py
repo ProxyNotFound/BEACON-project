@@ -5,8 +5,8 @@ priority, status, or timestamp are immediately reflected.
 """
 from typing import Dict, List, Optional
 
-from core.data_structures.min_heap import MinHeap
 from core.models import EmergencyRequest
+from core.services.min_heap import MinHeap
 
 
 def _request_priority_key(req: EmergencyRequest) -> tuple[int, float, int]:

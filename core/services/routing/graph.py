@@ -1,6 +1,6 @@
 """
 Weighted Graph implemented with an adjacency list storing (neighbor, weight) tuples.
-Used by BEACON's demo routing engine to represent a sample road network.
+Used by BEACON's routing module to represent the Surakarta road network.
 """
 from typing import Dict, List, Optional, Tuple
 
@@ -8,7 +8,7 @@ EdgeTuple = Tuple[str, float]
 
 
 class Graph:
-    """Adjacency-list graph where each edge is stored as (neighbor_id, weight_km)."""
+    """Adjacency-list graph where each edge is stored as (neighbor_id, weight)."""
 
     def __init__(self) -> None:
         self._adjacency: Dict[str, List[EdgeTuple]] = {}

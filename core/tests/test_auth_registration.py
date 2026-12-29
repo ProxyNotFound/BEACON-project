@@ -66,12 +66,13 @@ class SelfRegistrationAndRoleTests(TestCase):
         self.assertTrue(user.is_active)
         self.assertTrue(user.groups.filter(name=OPERATOR_GROUP_NAME).exists())
 
-        # User can immediately log in using username and password
+        # User can immediately log in using username and password (Remember Me checked)
         login_resp = self.client.post(
             self.login_url,
             {
                 "username": "budi_operator",
                 "password": "BeaconStrongPass!2026",
+                "remember_me": "on",
             },
         )
         self.assertRedirects(login_resp, self.dashboard_url)
@@ -88,6 +89,57 @@ class SelfRegistrationAndRoleTests(TestCase):
         fresh_client.cookies[settings.SESSION_COOKIE_NAME] = session_key
         dash_resp = fresh_client.get(self.dashboard_url)
         self.assertEqual(dash_resp.status_code, 200)
+
+        # User can also log in using case-insensitive email
+        email_client = Client()
+        email_login = email_client.post(
+            self.login_url,
+            {
+                "username": "BUDI.OPERATOR@EXAMPLE.COM",
+                "password": "BeaconStrongPass!2026",
+                "remember_me": "on",
+            },
+        )
+        self.assertRedirects(email_login, self.dashboard_url)
+        self.assertEqual(email_client.get(self.dashboard_url).status_code, 200)
+
+    def test_username_with_at_symbol_rejected(self):
+        resp = self.client.post(
+            self.register_url,
+            self._valid_payload(username="budi@operator"),
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(User.objects.filter(username="budi@operator").exists())
+        self.assertContains(resp, "Username tidak boleh mengandung karakter")
+
+    def test_remember_me_unchecked_expires_at_browser_close(self):
+        self.client.post(self.register_url, self._valid_payload())
+        resp = self.client.post(
+            self.login_url,
+            {
+                "username": "budi_operator",
+                "password": "BeaconStrongPass!2026",
+            },
+        )
+        self.assertRedirects(resp, self.dashboard_url)
+        self.assertTrue(self.client.session.get_expire_at_browser_close())
+
+    def test_export_database_sql_command_sanitizes_passwords_and_sessions(self):
+        import tempfile
+        from pathlib import Path
+        from django.core.management import call_command
+
+        self.client.post(self.register_url, self._valid_payload())
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_file = Path(tmpdir) / "database.sql"
+            call_command("export_database_sql", output=str(out_file))
+            sql_text = out_file.read_text(encoding="utf-8")
+            self.assertIn("BUKAN UNTUK BACKUP", sql_text)
+            self.assertIn('CREATE TABLE "core_location"', sql_text)
+            self.assertIn('CREATE TABLE "auth_user"', sql_text)
+            self.assertIn("[DISEMBUNYIKAN]", sql_text)
+            self.assertNotIn("pbkdf2_sha256$", sql_text)
+            self.assertIn("django_session sengaja tidak disertakan", sql_text)
 
     def test_5_duplicate_username_rejected(self):
         self.client.post(self.register_url, self._valid_payload())

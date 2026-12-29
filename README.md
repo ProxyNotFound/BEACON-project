@@ -16,6 +16,7 @@ HEAD
   - Routing jalan aktual: **OSRM** (*Open Source Routing Machine*) + fallback jaringan jalan simulasi Surakarta
  2d083c1 (chore: snapshot before auth, database.sql, and folder refactor)
 
+<<<<<<< HEAD
 - **Emergency Dashboard** — Monitor emergency requests, ambulance availability, active missions, and operational activities.
 - **Emergency Request Management** — Create, search, manage, and update emergency reports.
 - **Priority Management** — Prioritize emergency cases based on severity and report time.
@@ -25,6 +26,18 @@ HEAD
 - **Traffic & Obstacle Simulation** — Simulate congestion, road restrictions, and road closures that affect route selection.
 - **Live Tracking Simulation** — Monitor ambulance movement using simulated GPS coordinates and WebSocket communication.
 - **Mission History** — Search and review emergency mission records.
+=======
+## Struktur Folder Penting
+- `beacon_project/` — konfigurasi proyek Django, URL, ASGI/Channels, dan WSGI
+- `core/models.py` — model `Location`, `Ambulance`, `EmergencyRequest`, `Mission`, `ActivityLog`
+- `core/services/min_heap.py` — custom `MinHeap` (`insert`, `peek`, `extract_min`, `_heapify_up`, `_heapify_down`), dipakai bersama oleh `priority_service.py` dan `core/services/routing/`
+- `core/services/routing/` — modul algoritma rute (`graph.py`, `dijkstra.py`, `k_shortest_paths.py`)
+- `core/services/` — layanan bisnis (`road_network.py`, `routing_service.py`, `priority_service.py`, `dispatch_service.py`, `history_service.py`, `tracking_service.py`)
+- `core/consumers.py` & `core/routing.py` — WebSocket Django Channels untuk pembaruan posisi `GPS Simulation`
+- `core/management/commands/seed_beacon.py` — perintah seed data demo berlabel `Simulasi`
+- `static/brand/` — logo SVG buatan sendiri (navbar, sidebar, favicon)
+- `templates/` — landing page publik dan halaman dashboard internal
+>>>>>>> fa7891f (chore: checkpoint before frontend/backend restructuring and Blue Horizon UI)
 
 ## 🗺️ Route Optimization
 

@@ -1,9 +1,9 @@
 from django.test import SimpleTestCase
 
-from core.data_structures.dijkstra import find_shortest_path
-from core.data_structures.graph import Graph
-from core.data_structures.min_heap import MinHeap
+from core.services.min_heap import MinHeap
 from core.services.road_network import build_sample_road_graph
+from core.services.routing.dijkstra import find_shortest_path
+from core.services.routing.graph import Graph
 
 
 class MinHeapTests(SimpleTestCase):

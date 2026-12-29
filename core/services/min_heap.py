@@ -1,8 +1,8 @@
 """
 Custom MinHeap implementation (no stdlib heapq used).
 Supports insert, peek, extract_min, heapify up/down.
-Items may be arbitrary comparable tuples such as (priority_rank, timestamp, id, payload)
-or a key function may be supplied to compare entries cleanly.
+Shared in a single module by both request prioritization (`priority_service.py`)
+and routing algorithms (`core/services/routing/`).
 """
 from typing import Any, Callable, Generic, List, Optional, TypeVar
 

@@ -35,7 +35,7 @@
   <section class="auth-form-panel">
     <div class="auth-card">
       <h1>Login Operator</h1>
-      <p class="sub">Gunakan username dan password akun Anda untuk masuk.</p>
+      <p class="sub">Gunakan username atau email dan password akun Anda untuk masuk.</p>
 
       {% if messages %}
         {% for message in messages %}
@@ -47,7 +47,7 @@
 
       {% if form.errors %}
         <div class="alert-error">
-          Username atau password tidak sesuai. Silakan periksa kembali.
+          Username/email atau password tidak sesuai. Silakan periksa kembali.
         </div>
       {% endif %}
 
@@ -58,7 +58,7 @@
         {% endif %}
 
         <div class="form-field">
-          <label for="id_username">Username</label>
+          <label for="id_username">Username atau Email</label>
           <input
             type="text"
             name="username"
@@ -68,7 +68,7 @@
             required
             autofocus
             value="{{ form.username.value|default:'' }}"
-            placeholder="Masukkan username Anda"
+            placeholder="Masukkan username atau email"
           />
         </div>
 
@@ -88,8 +88,9 @@
           </div>
         </div>
 
-        <div style="font-size: 0.8rem; color: var(--slate-500); margin-bottom: 16px;">
-          Sesi login tetap aktif secara persisten hingga Anda memilih Keluar.
+        <div class="auth-remember">
+          <input type="checkbox" name="remember_me" id="id_remember_me" class="auth-checkbox" checked />
+          <label for="id_remember_me" style="margin:0; cursor:pointer;">Ingat saya (tetap login meski browser ditutup)</label>
         </div>
 
         <button type="submit" class="btn-auth-submit">Masuk ke Dashboard</button>

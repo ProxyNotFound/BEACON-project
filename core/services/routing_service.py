@@ -11,9 +11,9 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
-from core.data_structures.dijkstra import find_shortest_path
-from core.data_structures.graph import Graph
 from core.services.road_network import build_sample_road_graph, interpolate_coordinates
+from core.services.routing.dijkstra import find_shortest_path
+from core.services.routing.graph import Graph
 
 OSRM_ROUTE_ENDPOINT = "https://router.project-osrm.org/route/v1/driving"
 ISOLATED_TEST_CODES = {"ZONA-ISOLASI"}

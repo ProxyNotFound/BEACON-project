@@ -7,9 +7,9 @@ weighted Surakarta road network.
 """
 from typing import Any, Dict, List, Set, Tuple
 
-from core.data_structures.dijkstra import find_shortest_path_weighted
-from core.data_structures.graph import Graph
-from core.data_structures.min_heap import MinHeap
+from core.services.min_heap import MinHeap
+from core.services.routing.dijkstra import find_shortest_path_weighted
+from core.services.routing.graph import Graph
 
 
 def _path_cost(graph: Graph, path: List[str]) -> float:
