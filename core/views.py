@@ -2,8 +2,10 @@ import json
 from collections import Counter
 
 from django.contrib import messages
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.contrib.auth.models import User
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -11,11 +13,21 @@ from django.views.decorators.http import require_POST
 
 from core.forms import (
     AmbulanceForm,
+    BeaconLoginForm,
     EmergencyRequestForm,
+    RegistrationForm,
     RequestStatusForm,
     RoutePlannerForm,
 )
 from core.models import ActivityLog, Ambulance, EmergencyRequest, Location, Mission
+from core.services.auth_service import (
+    ADMINISTRATOR_GROUP_NAME,
+    OPERATOR_GROUP_NAME,
+    ensure_administrator_group,
+    ensure_operator_group,
+    get_user_role_label,
+    register_operator_user,
+)
 from core.services.dispatch_service import (
     AssignmentError,
     assign_ambulance_to_request,
@@ -699,5 +711,125 @@ def mission_detail_view(request, pk: int):
             "mission": mission,
             "path_labels": path_labels,
             "tracking_json": json.dumps(serialize_mission_tracking(mission)),
+        },
+    )
+
+
+class BeaconLoginView(auth_views.LoginView):
+    """Django built-in LoginView using persistent database-backed sessions."""
+
+    template_name = "registration/login.html"
+    authentication_form = BeaconLoginForm
+    redirect_authenticated_user = True
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        # Ensure persistent session using configured SESSION_COOKIE_AGE (not browser-close)
+        self.request.session.set_expiry(None)
+        return response
+
+
+def register_view(request):
+    """
+    Self-registration view at /accounts/register/.
+    Always creates a non-staff, non-superuser Operator account using Django password hashing.
+    """
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+
+    if request.method == "POST":
+        form = RegistrationForm(request.POST)
+        if form.is_valid():
+            register_operator_user(
+                full_name=form.cleaned_data["full_name"],
+                username=form.cleaned_data["username"],
+                email=form.cleaned_data["email"],
+                password=form.cleaned_data["password1"],
+            )
+            messages.success(
+                request,
+                "Akun Operator berhasil dibuat. Silakan login menggunakan username dan password Anda.",
+            )
+            return redirect("login")
+    else:
+        form = RegistrationForm()
+
+    return render(request, "registration/register.html", {"form": form})
+
+
+@login_required
+def user_management_view(request):
+    """
+    Administrator-only User & Role Management page.
+    Operators receive 403 Forbidden; users cannot alter their own role/privileges.
+    """
+    if not (request.user.is_staff or request.user.is_superuser):
+        return HttpResponseForbidden(
+            "Akses ditolak: hanya Administrator yang dapat mengelola akun pengguna."
+        )
+
+    if request.method == "POST":
+        target_id = request.POST.get("user_id")
+        action = request.POST.get("action", "").strip()
+        target_user = get_object_or_404(User, pk=target_id)
+
+        if target_user.pk == request.user.pk:
+            messages.error(request, "Anda tidak dapat mengubah peran atau status akun Anda sendiri.")
+            return redirect("user_management")
+
+        if action == "set_role":
+            new_role = request.POST.get("role", "").strip()
+            op_group = ensure_operator_group()
+            admin_group = ensure_administrator_group()
+
+            if new_role == OPERATOR_GROUP_NAME:
+                target_user.groups.remove(admin_group)
+                target_user.groups.add(op_group)
+                target_user.is_staff = False
+                target_user.save(update_fields=["is_staff"])
+                ActivityLog.objects.create(
+                    category=ActivityLog.Category.SYSTEM,
+                    title=f"Peran {target_user.username} diubah menjadi Operator",
+                    actor=request.user,
+                    is_simulation=False,
+                )
+                messages.success(request, f"Peran {target_user.username} diperbarui menjadi Operator.")
+            elif new_role == ADMINISTRATOR_GROUP_NAME:
+                target_user.groups.add(admin_group)
+                target_user.is_staff = True
+                target_user.save(update_fields=["is_staff"])
+                ActivityLog.objects.create(
+                    category=ActivityLog.Category.SYSTEM,
+                    title=f"Peran {target_user.username} diubah menjadi Administrator",
+                    actor=request.user,
+                    is_simulation=False,
+                )
+                messages.success(request, f"Peran {target_user.username} diperbarui menjadi Administrator.")
+            else:
+                messages.error(request, "Pilihan peran tidak valid.")
+        elif action == "toggle_active":
+            target_user.is_active = not target_user.is_active
+            target_user.save(update_fields=["is_active"])
+            state_label = "diaktifkan" if target_user.is_active else "dinonaktifkan"
+            messages.success(request, f"Akun {target_user.username} berhasil {state_label}.")
+
+        return redirect("user_management")
+
+    users_list = []
+    for u in User.objects.prefetch_related("groups").order_by("-is_superuser", "-is_staff", "username"):
+        users_list.append(
+            {
+                "user": u,
+                "role_label": get_user_role_label(u),
+            }
+        )
+
+    return render(
+        request,
+        "beacon/user_management.html",
+        {
+            "page_title": "User Management",
+            "nav_active": "users",
+            "users_list": users_list,
         },
     )

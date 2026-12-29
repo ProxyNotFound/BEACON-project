@@ -242,7 +242,6 @@ class Mission(models.Model):
 
     class RouteSource(models.TextChoices):
         OSRM = "osrm", "Rute Aktual (OSRM)"
-        GOOGLE_ROUTES = "google_routes", "Google Routes API"
         DEMO_SIMULATION = "demo_simulation", "Rute Simulasi"
 
     ACTIVE_STATUSES = (Status.ASSIGNED, Status.EN_ROUTE, Status.ARRIVED)

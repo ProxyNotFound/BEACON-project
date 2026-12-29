@@ -249,7 +249,7 @@ erDiagram
 | `status` | `varchar` | Tidak | Nilai: `Assigned`, `En Route`, `Arrived`, `Completed`, `Cancelled` |
 | `eta_minutes` | `double precision` | Ya | Estimasi waktu tempuh (menit, `>= 0`) |
 | `distance_km` | `double precision` | Ya | Jarak perjalanan (km, `>= 0`) |
-| `route_source` | `varchar` | Tidak | Nilai: `google_routes`, `demo_simulation` |
+| `route_source` | `varchar` | Tidak | Nilai: `osrm`, `demo_simulation` |
 | `route_path_labels` | `text` | Tidak | JSON daftar nama titik jalur |
 | `route_coordinates_json` | `text` | Tidak | JSON daftar koordinat `[lat, lng]` |
 | `assignment_reason` | `text` | Tidak | Alasan pemilihan/konfirmasi penugasan |

@@ -20,9 +20,9 @@ SECRET_KEY = os.environ.get(
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() in ("1", "true", "yes")
 
 ALLOWED_HOSTS = [
-    h.strip()
-    for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost,testserver").split(",")
-    if h.strip()
+    "127.0.0.1",
+    "localhost",
+    "172.16.7.253",
 ]
 
 INSTALLED_APPS = [
@@ -68,27 +68,18 @@ TEMPLATES = [
 WSGI_APPLICATION = "beacon_project.wsgi.application"
 ASGI_APPLICATION = "beacon_project.asgi.application"
 
-# Database configuration: PostgreSQL via .env, SQLite fallback for local development
-DB_ENGINE = os.environ.get("DB_ENGINE", "sqlite").strip().lower()
-
-if DB_ENGINE in ("postgresql", "postgres"):
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": os.environ.get("POSTGRES_DB", "beacon_db"),
-            "USER": os.environ.get("POSTGRES_USER", "beacon_user"),
-            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
-            "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
-            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-        }
+# Database configuration: PostgreSQL only (credentials read from .env)
+DB_ENGINE = "postgresql"
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ.get("POSTGRES_DB", "beacon_db"),
+        "USER": os.environ.get("POSTGRES_USER", "daffa"),
+        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
+        "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
+        "PORT": os.environ.get("POSTGRES_PORT", "5432"),
     }
-else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
-        }
-    }
+}
 
 # Django Channels layer (in-memory for development)
 CHANNEL_LAYERS = {
@@ -120,8 +111,14 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "landing"
 
-# Google Maps & Routes API keys (strictly separated)
-# Browser key is safe to pass to templates for Maps JavaScript API only.
-GOOGLE_MAPS_BROWSER_API_KEY = os.environ.get("GOOGLE_MAPS_BROWSER_API_KEY", "").strip()
-# Server key is ONLY used in backend Python calls to Google Routes API. Never sent to templates.
-GOOGLE_ROUTES_SERVER_API_KEY = os.environ.get("GOOGLE_ROUTES_SERVER_API_KEY", "").strip()
+# Persistent database-backed sessions (not limited to 14 days, survives browser close & server restart)
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 365 * 5  # 5 years (157,680,000 seconds)
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SECURE = not DEBUG
+

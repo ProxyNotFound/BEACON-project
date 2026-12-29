@@ -117,7 +117,7 @@
                   <td>{{ item.distance_km }} km</td>
                   <td><strong style="color:var(--navy-900);">{{ item.eta_minutes }} menit</strong></td>
                   <td>
-                    <span class="badge {% if item.route.source == 'google_routes' %}badge-google{% else %}badge-sim{% endif %}">
+                    <span class="badge {% if item.route.source == 'osrm' %}badge-google{% else %}badge-sim{% endif %}">
                       {{ item.route.source_label }}
                     </span>
                   </td>

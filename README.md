@@ -5,7 +5,16 @@
 
 BEACON is a web-based ambulance coordination and route optimization prototype developed as an academic project for the Data Structures course. It helps operators manage emergency requests, prioritize cases, assign ambulance units, and compare alternative routes based on estimated travel time, simulated traffic congestion, and road obstacles.
 
+HEAD
 ## ✨ Key Features
+## Teknologi Utama
+- **Backend:** Python, Django, Django Channels (in-memory channel layer untuk pengembangan), Daphne (ASGI)
+- **Database:** PostgreSQL (dikonfigurasi melalui `.env`) dengan fallback otomatis ke SQLite untuk pengembangan lokal cepat
+- **Frontend:** HTML, CSS, JavaScript (tanpa build bundler)
+- **Peta & Routing:**
+  - Peta dasar: **Leaflet + OpenFreeMap** (`L.maplibreGL`, gratis tanpa API key)
+  - Routing jalan aktual: **OSRM** (*Open Source Routing Machine*) + fallback jaringan jalan simulasi Surakarta
+ 2d083c1 (chore: snapshot before auth, database.sql, and folder refactor)
 
 - **Emergency Dashboard** — Monitor emergency requests, ambulance availability, active missions, and operational activities.
 - **Emergency Request Management** — Create, search, manage, and update emergency reports.
@@ -21,7 +30,15 @@ BEACON is a web-based ambulance coordination and route optimization prototype de
 
 BEACON's main feature focuses on finding the fastest route through multiple route alternatives.
 
+HEAD
 The system evaluates road distance, estimated travel time, simulated congestion, and road obstacles using a weighted road network.
+
+2. **Siapkan file environment**
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+   Sesuaikan `DJANGO_SECRET_KEY` dan konfigurasi database (`DB_ENGINE=sqlite` atau `postgresql`).
+2d083c1 (chore: snapshot before auth, database.sql, and folder refactor)
 
 **Algorithms & Data Structures:**
 - **Weighted Graph & Adjacency List** — Represent road networks and travel costs.

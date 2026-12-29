@@ -23,7 +23,7 @@
         Every Second Matters.<br />Every Route Counts.
       </h2>
       <p style="color: rgba(226,232,240,0.82); max-width: 440px; margin: 0;">
-        Masuk menggunakan akun operator Django untuk membuka dashboard koordinasi darurat, mengelola armada ambulans, merencanakan rute, dan memantau misi GPS Simulation.
+        Masuk menggunakan akun BEACON Anda untuk membuka dashboard koordinasi darurat, mengelola armada ambulans, merencanakan rute, dan memantau misi GPS Simulation.
       </p>
     </div>
 
@@ -35,11 +35,19 @@
   <section class="auth-form-panel">
     <div class="auth-card">
       <h1>Login Operator</h1>
-      <p class="sub">Gunakan nama pengguna dan kata sandi akun operator Anda.</p>
+      <p class="sub">Gunakan username dan password akun Anda untuk masuk.</p>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="{% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
 
       {% if form.errors %}
         <div class="alert-error">
-          Nama pengguna atau kata sandi tidak sesuai. Silakan coba kembali.
+          Username atau password tidak sesuai. Silakan periksa kembali.
         </div>
       {% endif %}
 
@@ -59,27 +67,40 @@
             autocomplete="username"
             required
             autofocus
-            placeholder="Masukkan username operator"
+            value="{{ form.username.value|default:'' }}"
+            placeholder="Masukkan username Anda"
           />
         </div>
 
         <div class="form-field">
           <label for="id_password">Password</label>
-          <input
-            type="password"
-            name="password"
-            id="id_password"
-            class="form-input"
-            autocomplete="current-password"
-            required
-            placeholder="Masukkan password"
-          />
+          <div class="password-wrap">
+            <input
+              type="password"
+              name="password"
+              id="id_password"
+              class="form-input"
+              autocomplete="current-password"
+              required
+              placeholder="Masukkan password"
+            />
+            <button type="button" class="password-toggle-btn" data-toggle-password="id_password">Lihat</button>
+          </div>
+        </div>
+
+        <div style="font-size: 0.8rem; color: var(--slate-500); margin-bottom: 16px;">
+          Sesi login tetap aktif secara persisten hingga Anda memilih Keluar.
         </div>
 
         <button type="submit" class="btn-auth-submit">Masuk ke Dashboard</button>
       </form>
 
-      <div style="margin-top: 22px; text-align: center; font-size: 0.86rem; color: var(--slate-500);">
+      <div style="margin-top: 20px; text-align: center; font-size: 0.88rem; color: var(--slate-600);">
+        Belum punya akun?
+        <a href="{% url 'register' %}" style="color: var(--teal-600); font-weight: 700;">Daftar</a>
+      </div>
+
+      <div style="margin-top: 12px; text-align: center; font-size: 0.85rem; color: var(--slate-500);">
         <a href="{% url 'landing' %}" style="color: var(--navy-700); font-weight: 600;">
           ← Kembali ke halaman utama
         </a>

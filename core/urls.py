@@ -28,4 +28,6 @@ urlpatterns = [
     path("missions/<int:mission_id>/status/", views.mission_status_action_view, name="mission_status_action"),
     path("history/", views.mission_history_view, name="mission_history"),
     path("history/<int:pk>/", views.mission_detail_view, name="mission_detail"),
+    # Administrator-only User Account Management
+    path("users/", views.user_management_view, name="user_management"),
 ]

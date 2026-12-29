@@ -2,7 +2,7 @@
 Ambulance dispatch & assignment service.
 - Considers only Available units without active missions.
 - Uses built-in dictionary for ID lookups.
-- Compares ETAs using the active routing service (Google Routes or demo Dijkstra).
+- Compares ETAs using the active routing service (OSRM or demo Dijkstra).
 - Sorts candidates by ETA (and ALS preference on exact tie).
 - Recommends the lowest-ETA unit with a clear reason, requiring operator confirmation.
 - Enforces atomic conflict prevention so one unit never holds two active missions.
@@ -23,7 +23,7 @@ class AssignmentError(Exception):
 
 def evaluate_available_ambulances(
     emergency_request: EmergencyRequest,
-    prefer_google: bool = True,
+    prefer_live: bool = True,
 ) -> Dict[str, Any]:
     """
     Evaluate all Available ambulances against `emergency_request.incident_location`.
@@ -61,7 +61,7 @@ def evaluate_available_ambulances(
         route = compute_route(
             amb.current_location,
             emergency_request.incident_location,
-            prefer_google=prefer_google,
+            prefer_live=prefer_live,
         )
         if not route["found"]:
             unreachable_units.append(
@@ -113,7 +113,7 @@ def evaluate_available_ambulances(
         )
         source_note = (
             "berdasarkan estimasi jalan langsung (OSRM)"
-            if best["route"]["source"] in ("osrm", "google_routes")
+            if best["route"]["source"] == "osrm"
             else "berdasarkan estimasi rute simulasi"
         )
         best["recommendation_reason"] = (
@@ -138,7 +138,7 @@ def assign_ambulance_to_request(
     request_id: int,
     ambulance_id: int,
     operator=None,
-    prefer_google: bool = True,
+    prefer_live: bool = True,
     selected_route: Dict[str, Any] | None = None,
 ) -> Mission:
     """
@@ -229,7 +229,7 @@ def assign_ambulance_to_request(
             route = compute_route(
                 ambulance.current_location,
                 emergency_request.incident_location,
-                prefer_live=prefer_google,
+                prefer_live=prefer_live,
             )
             if not route["found"]:
                 raise AssignmentError(

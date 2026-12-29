@@ -1,0 +1,116 @@
+{% extends "base_public.html" %}
+{% load static %}
+
+{% block title %}Daftar Akun Operator — BEACON{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+  <section class="auth-brand-panel">
+    <a href="{% url 'landing' %}" class="brand-link">
+      <img src="{% static 'brand/beacon-logo.svg' %}" alt="BEACON" width="44" height="44" />
+      <span>
+        <span class="brand-wordmark">BEACON</span>
+        <span class="brand-sub">Emergency Coordination</span>
+      </span>
+    </a>
+
+    <div>
+      <div class="hero-badge" style="margin-bottom: 18px;">
+        <span class="hero-pulse"></span>
+        <span>Registrasi Akun Mandiri</span>
+      </div>
+      <h2 style="font-family: var(--font-display); font-size: clamp(1.9rem, 3vw, 2.5rem); margin: 0 0 14px; line-height: 1.15;">
+        Bergabung Sebagai<br />Operator BEACON.
+      </h2>
+      <p style="color: rgba(226,232,240,0.82); max-width: 440px; margin: 0;">
+        Buat akun Operator Anda untuk mengakses dashboard darurat, mengelola permintaan, menugaskan unit ambulans, dan memantau rute simulasi.
+      </p>
+    </div>
+
+    <div style="font-size: 0.82rem; color: var(--slate-400);">
+      Akun baru otomatis memperoleh peran Operator dengan hak akses operasional standar.
+    </div>
+  </section>
+
+  <section class="auth-form-panel">
+    <div class="auth-card" style="max-width: 460px;">
+      <h1>Daftar Akun</h1>
+      <p class="sub">Lengkapi data di bawah ini untuk membuat akun Operator baru.</p>
+
+      {% if form.non_field_errors %}
+        <div class="alert-error">
+          {{ form.non_field_errors|join:" " }}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'register' %}" novalidate>
+        {% csrf_token %}
+
+        <div class="form-field">
+          <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
+          {{ form.full_name }}
+          {% if form.full_name.errors %}
+            <div class="field-error-text">{{ form.full_name.errors|join:" " }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+          {{ form.username }}
+          {% if form.username.errors %}
+            <div class="field-error-text">{{ form.username.errors|join:" " }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+          {{ form.email }}
+          {% if form.email.errors %}
+            <div class="field-error-text">{{ form.email.errors|join:" " }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="id_password1">{{ form.password1.label }}</label>
+          <div class="password-wrap">
+            {{ form.password1 }}
+            <button type="button" class="password-toggle-btn" data-toggle-password="id_password1">Lihat</button>
+          </div>
+          {% if form.password1.errors %}
+            <div class="field-error-text">{{ form.password1.errors|join:" " }}</div>
+          {% endif %}
+          <div class="pw-checks" id="pwChecks">
+            <div class="pw-check-item" id="chkLen"><span class="pw-check-dot"></span><span>Minimal 8 karakter</span></div>
+            <div class="pw-check-item" id="chkMix"><span class="pw-check-dot"></span><span>Tidak seluruhnya angka</span></div>
+            <div class="pw-check-item" id="chkMatch"><span class="pw-check-dot"></span><span>Konfirmasi password cocok</span></div>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="id_password2">{{ form.password2.label }}</label>
+          <div class="password-wrap">
+            {{ form.password2 }}
+            <button type="button" class="password-toggle-btn" data-toggle-password="id_password2">Lihat</button>
+          </div>
+          {% if form.password2.errors %}
+            <div class="field-error-text">{{ form.password2.errors|join:" " }}</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn-auth-submit">Daftar Sekarang</button>
+      </form>
+
+      <div style="margin-top: 20px; text-align: center; font-size: 0.88rem; color: var(--slate-600);">
+        Sudah punya akun?
+        <a href="{% url 'login' %}" style="color: var(--teal-600); font-weight: 700;">Login</a>
+      </div>
+
+      <div style="margin-top: 12px; text-align: center; font-size: 0.85rem; color: var(--slate-500);">
+        <a href="{% url 'landing' %}" style="color: var(--navy-700); font-weight: 600;">
+          ← Kembali ke halaman utama
+        </a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,6 +1,107 @@
 from django import forms
+from django.contrib.auth import password_validation
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.models import User
 
 from core.models import Ambulance, EmergencyRequest, Location
+
+
+class BeaconLoginForm(AuthenticationForm):
+    """Standard Django AuthenticationForm styled for BEACON."""
+
+
+class RegistrationForm(forms.Form):
+    full_name = forms.CharField(
+        max_length=150,
+        label="Nama Lengkap",
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-input",
+                "placeholder": "Masukkan nama lengkap Anda",
+                "autocomplete": "name",
+            }
+        ),
+    )
+    username = forms.CharField(
+        max_length=150,
+        label="Username",
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-input",
+                "placeholder": "Pilih username unik",
+                "autocomplete": "username",
+            }
+        ),
+    )
+    email = forms.EmailField(
+        max_length=254,
+        label="Email",
+        widget=forms.EmailInput(
+            attrs={
+                "class": "form-input",
+                "placeholder": "nama@contoh.com",
+                "autocomplete": "email",
+            }
+        ),
+    )
+    password1 = forms.CharField(
+        label="Password",
+        strip=False,
+        widget=forms.PasswordInput(
+            attrs={
+                "class": "form-input",
+                "placeholder": "Minimal 8 karakter",
+                "autocomplete": "new-password",
+                "id": "id_password1",
+            }
+        ),
+    )
+    password2 = forms.CharField(
+        label="Konfirmasi Password",
+        strip=False,
+        widget=forms.PasswordInput(
+            attrs={
+                "class": "form-input",
+                "placeholder": "Ulangi password",
+                "autocomplete": "new-password",
+                "id": "id_password2",
+            }
+        ),
+    )
+
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip()
+        if " " in username:
+            raise forms.ValidationError("Username tidak boleh mengandung spasi.")
+        if User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("Username ini sudah digunakan. Silakan pilih username lain.")
+        return username
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Email ini sudah terdaftar. Gunakan email lain atau login.")
+        return email
+
+    def clean(self):
+        cleaned = super().clean()
+        pw1 = cleaned.get("password1")
+        pw2 = cleaned.get("password2")
+        if pw1 and pw2 and pw1 != pw2:
+            self.add_error("password2", "Konfirmasi password tidak cocok dengan password.")
+
+        if pw1:
+            candidate_user = User(
+                username=cleaned.get("username", ""),
+                email=cleaned.get("email", ""),
+                first_name=cleaned.get("full_name", ""),
+            )
+            try:
+                password_validation.validate_password(pw1, user=candidate_user)
+            except forms.ValidationError as exc:
+                self.add_error("password1", exc)
+
+        return cleaned
 
 
 class EmergencyRequestForm(forms.ModelForm):

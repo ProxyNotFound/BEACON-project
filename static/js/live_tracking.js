@@ -21,14 +21,7 @@
       missionsById[m.mission_id] = m;
     });
 
-    const hasGoogleMission = missions.some((m) => m.route_source === "google_routes");
-    const googleReady =
-      Boolean(window.BEACON_GOOGLE_KEY) &&
-      typeof window.google !== "undefined" &&
-      Boolean(window.google.maps);
-
     let leafletMap = null;
-    let googleMap = null;
     const markers = {};
     const polylines = {};
     let autoPlayTimer = null;
@@ -121,28 +114,6 @@
               "% • GPS Simulation"
           );
         }
-      } else if (googleMap) {
-        const pos = { lat: mission.lat, lng: mission.lng };
-        if (!polylines[mission.mission_id]) {
-          polylines[mission.mission_id] = new window.google.maps.Polyline({
-            path: coords.map((p) => ({ lat: p[0], lng: p[1] })),
-            geodesic: true,
-            strokeColor: "#F97316",
-            strokeOpacity: 0.9,
-            strokeWeight: 4,
-            map: googleMap,
-          });
-        }
-        if (!markers[mission.mission_id]) {
-          markers[mission.mission_id] = new window.google.maps.Marker({
-            position: pos,
-            map: googleMap,
-            title: mission.unit_code + " (GPS Simulation)",
-            label: mission.unit_code,
-          });
-        } else {
-          markers[mission.mission_id].setPosition(pos);
-        }
       }
     }
 
@@ -189,8 +160,6 @@
         const m = missionsById[selectedId];
         if (m && leafletMap) {
           leafletMap.panTo([m.lat, m.lng]);
-        } else if (m && googleMap) {
-          googleMap.panTo({ lat: m.lat, lng: m.lng });
         }
       });
     });
@@ -294,9 +263,5 @@
   }
 
   window.beaconInitLiveTracking = initLiveTracking;
-  document.addEventListener("DOMContentLoaded", () => {
-    if (!window.BEACON_WAIT_GOOGLE_CALLBACK) {
-      initLiveTracking();
-    }
-  });
+  document.addEventListener("DOMContentLoaded", initLiveTracking);
 })();

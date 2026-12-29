@@ -25,7 +25,7 @@
     <div class="panel-head">
       <h3 class="panel-title">Ringkasan Misi</h3>
       <div style="display:flex; gap:8px;">
-        <span class="badge {% if mission.route_source == 'google_routes' %}badge-google{% else %}badge-sim{% endif %}">
+        <span class="badge {% if mission.route_source == 'osrm' %}badge-google{% else %}badge-sim{% endif %}">
           {{ mission.get_route_source_display }}
         </span>
         <span class="badge badge-{{ mission.status|lower|slugify }}">{{ mission.status }}</span>
@@ -90,12 +90,12 @@
   </section>
 
   <section class="panel">
-    <div class="map-notice {% if mission.route_source == 'google_routes' %}live{% endif %}">
+    <div class="map-notice {% if mission.route_source == 'osrm' %}live{% endif %}">
       <span>
-        {% if mission.route_source == 'google_routes' %}
-          <strong>Google Routes API</strong>
+        {% if mission.route_source == 'osrm' %}
+          <strong>Rute Aktual (OSRM)</strong> • OpenFreeMap
         {% else %}
-          <strong>Rute simulasi</strong> • OpenStreetMap
+          <strong>Rute Simulasi</strong> • OpenFreeMap
         {% endif %}
       </span>
     </div>
@@ -107,7 +107,6 @@
 {% block extra_scripts %}
 <script>
   window.BEACON_MISSIONS = [{{ tracking_json|safe }}];
-  window.BEACON_WAIT_GOOGLE_CALLBACK = false;
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
